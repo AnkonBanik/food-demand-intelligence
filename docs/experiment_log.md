@@ -230,7 +230,7 @@ No candidate is considered production-approved based solely on this tuning exper
 ### Tuning results (training through week 115, validation weeks 116–125)
 
 Validation observations: 32,834. Training sample: 100,000 examples. Random seed: 42.
-Candidates ranked by RMSLE, the metric declared before execution.
+Candidates ranked by RMSLE, the metric chosen before execution.
 
 | Rank | Candidate | Trees | Max depth | Min leaf | MAE | RMSE | RMSLE | Training time (s) |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -273,3 +273,158 @@ The current feature set appears to limit accuracy more than Random Forest hyperp
 - Reports: `data/processed/benchmarks/rf002/` and `data/processed/benchmarks/rf002_final.json` (not committed to Git).
 - Manifests: `experiments/manifests/RF-002-A.json` to `RF-002-D.json` and `RF-002-C-FINAL.json`.
 - Commands: `make rf-tuning` and `make rf-final`.
+
+## Proposed Experiment 004 — RF-003 Price and Promotion Features
+
+**Status:** Executed — results recorded in the section below
+
+**Record note:** This plan was written before the experiment was run, but it was added to this log after the results were produced. Git history therefore does not independently show that the plan came first.
+
+**Objective:** Test whether adding price, promotion and static attribute information improves forecasting accuracy compared with the current demand-history-only feature set.
+
+### Motivation
+
+- Median weekly orders in the training data differ sharply by promotion state: 122 with no promotion, 229 with email promotion only, 258 with homepage featuring only, and 474 with both.
+- The correlation between log orders and log checkout price is about -0.38.
+- The Kaggle test file supplies price and promotion values for weeks 146–155, so these values are available in advance for the forecast schedule.
+- A promoted forecast-origin week inflates the last-observed demand feature. About 14.7% of week-135 observations were promoted.
+
+### Feature groups
+
+| Group | Features |
+|---|---|
+| G1 — Target-week plan | Checkout price, base price, email promotion flag, homepage feature flag, discount percentage |
+| G2 — Origin-week context | Checkout price, email flag and homepage flag at the forecast origin; percentage price change from origin to target week |
+| G3 — Static attributes | Meal category, cuisine, center type, city code, region code, operating area |
+
+Origin-week values remain missing when the origin week has no observation. Missing values are not interpreted as zero.
+
+### Variants
+
+| Variant | Features |
+|---|---|
+| RF-003-0 (control) | Existing 8 demand-history features |
+| RF-003-1 | Control + G1 |
+| RF-003-2 | Control + G1 + G2 |
+| RF-003-3 | Control + G1 + G2 + G3 |
+
+All variants use the RF-002-C configuration: 50 trees, maximum depth 12, minimum samples per leaf 5, 2 parallel jobs, 100,000 sampled training examples and random seed 42.
+
+### Development evaluation
+
+| Window | Training cutoff | Validation weeks |
+|---|---:|---|
+| W1 | 115 | 116–125 |
+| W2 | 125 | 126–135 |
+
+Weeks 136–145 are not used for variant selection.
+
+### Selection rule
+
+1. The primary metric is RMSLE averaged across W1 and W2. MAE and RMSE are reported alongside it.
+2. The variant with the lowest mean RMSLE is selected.
+3. A variant is adopted only if it also has lower RMSLE than the control in both windows. Otherwise the existing feature set is retained.
+
+### Final evaluation
+
+The selected variant is trained with a cutoff at week 135 and evaluated once on weeks 136–145. Results are compared with RF-002-C, RF-001 and the statistical baseline.
+
+### Leakage controls
+
+1. Demand targets are never used after the forecast origin.
+2. Target-week price and promotion values are treated as planned inputs known at the forecast origin, not as outcomes.
+3. Origin-week features use only observations at or before the origin.
+4. Existing 8-feature code paths remain unchanged so RF-001 and RF-002 stay reproducible.
+
+### Assumption
+
+The model assumes planned future prices and promotions are supplied accurately. If actual prices or promotions differ from the plan, forecast quality will be lower than reported.
+
+### Expected deliverables
+
+- Feature-building code for G1, G2 and G3 with automated leakage tests
+- A reusable experiment runner
+- Individual reports and manifests for each variant and window
+- Updated experiment log with results and limitations
+
+No variant is considered production-approved based solely on this experiment.
+
+## Experiment 004 Results — RF-003 Price and Promotion Features
+
+**Status:** Completed
+
+### Development results
+
+All variants use the RF-002-C configuration (50 trees, maximum depth 12, minimum samples per leaf 5, seed 42) and a 100,000-example training sample. Each window has about 32,800 validation observations.
+
+**W1 — training through week 115, validation weeks 116–125**
+
+| Variant | Features | MAE | RMSE | RMSLE |
+|---|---:|---:|---:|---:|
+| RF-003-0 (control) | 8 | 124.6470 | 277.3994 | 0.7483 |
+| RF-003-1 (+G1) | 13 | 90.8942 | 194.8192 | 0.5970 |
+| RF-003-2 (+G1+G2) | 17 | 85.7694 | 184.9717 | 0.5903 |
+| RF-003-3 (+G1+G2+G3) | 41 | 84.0750 | 173.5932 | 0.5871 |
+
+**W2 — training through week 125, validation weeks 126–135**
+
+| Variant | Features | MAE | RMSE | RMSLE |
+|---|---:|---:|---:|---:|
+| RF-003-0 (control) | 8 | 122.7412 | 316.3996 | 0.7618 |
+| RF-003-1 (+G1) | 13 | 102.9998 | 238.1223 | 0.6532 |
+| RF-003-2 (+G1+G2) | 17 | 99.8519 | 238.3308 | 0.6329 |
+| RF-003-3 (+G1+G2+G3) | 41 | 97.5963 | 233.3458 | 0.6165 |
+
+**Ranking by mean RMSLE across windows**
+
+| Rank | Variant | Mean MAE | Mean RMSE | Mean RMSLE | RMSLE change vs control (W1 / W2) |
+|---:|---|---:|---:|---:|---|
+| 1 | RF-003-3 | 90.8357 | 203.4695 | 0.6018 | -21.55% / -19.07% |
+| 2 | RF-003-2 | 92.8106 | 211.6512 | 0.6116 | -21.12% / -16.92% |
+| 3 | RF-003-1 | 96.9470 | 216.4708 | 0.6251 | -20.21% / -14.26% |
+| 4 | RF-003-0 | 123.6941 | 296.8995 | 0.7550 | — |
+
+The control reproduced the RF-002-C tuning result exactly in W1 (MAE 124.6470, RMSE 277.3994), confirming that the new code path is consistent with the earlier pipeline.
+
+### Selection decision
+
+RF-003-3 had the lowest mean RMSLE and a lower RMSLE than the control in both windows. By the selection rule in the plan, it was adopted.
+
+### Final evaluation (training through week 135, evaluation weeks 136–145)
+
+RF-003-3 was evaluated once on the reserved weeks.
+
+| Model | MAE | RMSE | RMSLE |
+|---|---:|---:|---:|
+| Last-observed baseline | 110.3106 | 214.2156 | 0.7665 |
+| RF-001 | 99.1353 | 178.1079 | 0.7319 |
+| RF-002-C | 98.8656 | 177.6465 | 0.7312 |
+| RF-003-3 | 75.1642 | 128.0253 | 0.5918 |
+
+Relative to RF-002-C, RF-003-3 reduced MAE by 23.97%, RMSE by 27.93% and RMSLE by 19.07%.
+Relative to the baseline, it reduced MAE by 31.86%, RMSE by 40.24% and RMSLE by 22.80%.
+
+### Interpretation
+
+- Most of the improvement came from the target-week price and promotion plan (G1). It reduced RMSLE by 20.2% in W1 and 14.3% in W2 on its own.
+- Origin-week context (G2) and static attributes (G3) each added smaller but consistent gains in both windows. The gain from G3 was larger in W2 than in W1.
+- The gain was smaller in W2 than in W1, so the size of the improvement varies by period.
+- RF-003-3 uses 41 features and took about 9 seconds to train, compared with about 3.5 seconds for the control.
+
+### Limitations
+
+1. **Planned-input assumption.** Validation and final evaluation used the actual prices and promotions for the evaluated weeks, as if the plan had been followed exactly. If real prices or promotions differ from the plan, forecast quality will be lower than reported.
+2. The final comparison uses one forecast origin, one random seed and a 100,000-example training sample. No statistical significance test was performed.
+3. Weeks 136–145 were not used to select RF-003 variants, but they had previously been used to evaluate RF-001 and RF-002-C.
+4. Promotion rates in the Kaggle test file (email 6.6%, homepage 8.1%) are lower than in the training data (8.1% and 10.9%), so the future promotion mix differs somewhat from history.
+5. Static attributes overlap with the numeric center and meal identifiers. Their contribution was not tested separately from the identifiers.
+
+### Reproducibility
+
+- Reports: `data/processed/benchmarks/rf003/` and `data/processed/benchmarks/rf003_final.json` (not committed to Git).
+- Manifests: `experiments/manifests/RF-003-0-W1.json` through `RF-003-3-W2.json` and `RF-003-3-FINAL.json`.
+- Commands: `make rf-features` and `make rf-features-final`.
+
+### Next steps
+
+Compare gradient-boosting models (LightGBM and XGBoost) using the RF-003-3 feature set, then validate all candidates with rolling-origin validation.

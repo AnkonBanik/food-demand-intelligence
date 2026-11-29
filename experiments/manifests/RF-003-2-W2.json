@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "RF-003-2-W2",
+  "model": "random_forest",
+  "experiment": "rf003_feature_research",
+  "git_commit": "1437db0bfdffeb3e46a7d459393beec01892f909",
+  "training_samples": 100000,
+  "train_end_week": 125,
+  "validation_start_week": 126,
+  "validation_end_week": 135,
+  "parameters": {
+    "n_estimators": 50,
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "n_jobs": 2,
+    "random_state": 42
+  },
+  "metrics": {
+    "observations": 32820,
+    "mae": 99.8518725543627,
+    "rmse": 238.3308065228531,
+    "rmsle": 0.6328837767768585
+  },
+  "horizon_metrics": [
+    {
+      "horizon": 1,
+      "target_week": 126,
+      "observations": 3254,
+      "mae": 78.16530356051317,
+      "rmse": 137.27934178612344,
+      "rmsle": 0.5643860316899308
+    },
+    {
+      "horizon": 2,
+      "target_week": 127,
+      "observations": 3255,
+      "mae": 69.56314574153566,
+      "rmse": 114.61761970890856,
+      "rmsle": 0.5789207706683144
+    },
+    {
+      "horizon": 3,
+      "target_week": 128,
+      "observations": 3278,
+      "mae": 84.89705323028953,
+      "rmse": 207.15890909408398,
+      "rmsle": 0.6054833304671503
+    },
+    {
+      "horizon": 4,
+      "target_week": 129,
+      "observations": 3291,
+      "mae": 86.00865202492044,
+      "rmse": 158.03850718107805,
+      "rmsle": 0.6138992221554418
+    },
+    {
+      "horizon": 5,
+      "target_week": 130,
+      "observations": 3258,
+      "mae": 103.37010819470595,
+      "rmse": 234.59544885323248,
+      "rmsle": 0.6299798925068301
+    },
+    {
+      "horizon": 6,
+      "target_week": 131,
+      "observations": 3293,
+      "mae": 101.07832651883103,
+      "rmse": 195.35393488346827,
+      "rmsle": 0.6435746745483053
+    },
+    {
+      "horizon": 7,
+      "target_week": 132,
+      "observations": 3276,
+      "mae": 113.99305701025183,
+      "rmse": 352.01948316650345,
+      "rmsle": 0.6416315900046403
+    },
+    {
+      "horizon": 8,
+      "target_week": 133,
+      "observations": 3324,
+      "mae": 119.71005005543815,
+      "rmse": 295.5958203871645,
+      "rmsle": 0.6836081821829955
+    },
+    {
+      "horizon": 9,
+      "target_week": 134,
+      "observations": 3330,
+      "mae": 135.87393216174587,
+      "rmse": 356.87054477057814,
+      "rmsle": 0.6741081618980356
+    },
+    {
+      "horizon": 10,
+      "target_week": 135,
+      "observations": 3261,
+      "mae": 104.74244366247635,
+      "rmse": 185.1618027870913,
+      "rmsle": 0.6791458230816526
+    }
+  ],
+  "dependencies": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "matplotlib": "3.11.0",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3",
+    "xgboost": "3.2.0"
+  },
+  "dataset_sha256": {
+    "train.csv": "a2ed2d7c6905d63a9361d8dd35bc06c8a597831f7185644e0f33ad7bfe20cc81",
+    "meal_info.csv": "9d8045af391c492f531c928d7f3d58581c80d0594776d1f4e53c8b29bbff8f75",
+    "fulfilment_center_info.csv": "c874f74fa392b2c4dd24a167f32a5bee68a444b8bf151acf295cd5d66aa0517f"
+  }
+}
